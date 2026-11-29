@@ -8,6 +8,63 @@ on:
     workflow_dispatch:
 
 jobs:
+    build:
+        name: Build
+        runs-on: ubuntu-latest
+
+        steps:
+            - name: Checkout repository
+              uses: actions/checkout@v4
+
+            - name: Set up Node.js
+              uses: actions/setup-node@v3
+              with:
+                  node-version: "20"
+
+            - name: Install dependencies
+              run: npm install
+
+            - name: Run build
+              run: npm run build
+
+    run-tests:
+        name: Run Tests
+        runs-on: ubuntu-latest
+
+        steps:
+            - name: Checkout repository
+              uses: actions/checkout@v4
+
+            - name: Set up Node.js
+              uses: actions/setup-node@v3
+              with:
+                  node-version: "20"
+
+            - name: Install dependencies
+              run: npm install
+
+            - name: Run tests
+              run: npm test
+
+    run-migration:
+        name: Run Migration
+        runs-on: ubuntu-latest
+
+        steps:
+            - name: Checkout repository
+              uses: actions/checkout@v4
+
+            - name: Set up Node.js
+              uses: actions/setup-node@v3
+              with:
+                  node-version: "20"
+
+            - name: Install dependencies
+              run: npm install
+
+            - name: Run migration
+              run: npm run db:migrate
+
     deploy:
         name: Deploy using Ansible
         runs-on: ubuntu-latest
@@ -75,3 +132,5 @@ jobs:
                   ansible-playbook \
                   -i ./ansible-doc/inventory/server-setup/hosts.ini \
                   ./ansible-doc/remote-server-playbook.yml
+
+        needs: [build, run-tests]
