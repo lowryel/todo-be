@@ -1,136 +1,136 @@
 name: Ansible Deployment
 
 on:
-    push:
-        branches:
-            - main
+  push:
+    branches:
+      - main
 
-    workflow_dispatch:
+  workflow_dispatch:
 
 jobs:
-    build:
-        name: Build
-        runs-on: ubuntu-latest
+  build:
+    name: Build
+    runs-on: ubuntu-latest
 
-        steps:
-            - name: Checkout repository
-              uses: actions/checkout@v4
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
 
-            - name: Set up Node.js
-              uses: actions/setup-node@v3
-              with:
-                  node-version: "20"
+      - name: Set up Node.js
+        uses: actions/setup-node@v3
+        with:
+          node-version: "24"
 
-            - name: Install dependencies
-              run: npm install
+      - name: Install dependencies
+        run: npm install
 
-            - name: Run build
-              run: npm run build
+      - name: Run build
+        run: npm run build
 
-    run-tests:
-        name: Run Tests
-        runs-on: ubuntu-latest
+  run-tests:
+    name: Run Tests
+    runs-on: ubuntu-latest
 
-        steps:
-            - name: Checkout repository
-              uses: actions/checkout@v4
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
 
-            - name: Set up Node.js
-              uses: actions/setup-node@v3
-              with:
-                  node-version: "20"
+      - name: Set up Node.js
+        uses: actions/setup-node@v3
+        with:
+          node-version: "24"
 
-            - name: Install dependencies
-              run: npm install
+      - name: Install dependencies
+        run: npm install
 
-            - name: Run tests
-              run: npm test
+      - name: Run tests
+        run: npm test
 
-    run-migration:
-        name: Run Migration
-        runs-on: ubuntu-latest
+  run-migration:
+    name: Run Migration
+    runs-on: ubuntu-latest
 
-        steps:
-            - name: Checkout repository
-              uses: actions/checkout@v4
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
 
-            - name: Set up Node.js
-              uses: actions/setup-node@v3
-              with:
-                  node-version: "20"
+      - name: Set up Node.js
+        uses: actions/setup-node@v3
+        with:
+          node-version: "24"
 
-            - name: Install dependencies
-              run: npm install
+      - name: Install dependencies
+        run: npm install
 
-            - name: Run migration
-              run: npm run db:migrate
+      - name: Run migration
+        run: npm run db:migrate
 
-    deploy:
-        name: Deploy using Ansible
-        runs-on: ubuntu-latest
+  deploy:
+    name: Deploy using Ansible
+    runs-on: ubuntu-latest
 
-        steps:
-            - name: Checkout repository
-              uses: actions/checkout@v4
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
 
-            - name: Configure AWS credentials
-              uses: aws-actions/configure-aws-credentials@v4
-              with:
-                  aws-access-key-id: ${{ secrets.AWS_ACCESS_KEY_ID }}
-                  aws-secret-access-key: ${{ secrets.AWS_SECRET_ACCESS_KEY }}
-                  aws-region: ${{ secrets.AWS_REGION }}
+      - name: Configure AWS credentials
+        uses: aws-actions/configure-aws-credentials@v4
+        with:
+          aws-access-key-id: ${{ secrets.AWS_ACCESS_KEY_ID }}
+          aws-secret-access-key: ${{ secrets.AWS_SECRET_ACCESS_KEY }}
+          aws-region: ${{ secrets.AWS_REGION }}
 
-            - name: Get EC2 Public IP
-              id: ec2
-              env:
-                  INSTANCE_ID: ${{ secrets.EC2_INSTANCE_ID }}
-              run: |
-                  PUBLIC_IP=$(aws ec2 describe-instances \
-                    --instance-ids "$INSTANCE_ID" \
-                    --query "Reservations[0].Instances[0].PublicIpAddress" \
-                    --output text)
+      - name: Get EC2 Public IP
+        id: ec2
+        env:
+          INSTANCE_ID: ${{ secrets.EC2_INSTANCE_ID }}
+        run: |
+          PUBLIC_IP=$(aws ec2 describe-instances \
+            --instance-ids "$INSTANCE_ID" \
+            --query "Reservations[0].Instances[0].PublicIpAddress" \
+            --output text)
 
-                  if [ -z "$PUBLIC_IP" ] || [ "$PUBLIC_IP" = "None" ]; then
-                    echo "Could not retrieve EC2 public IP"
-                    exit 1
-                  fi
+          if [ -z "$PUBLIC_IP" ] || [ "$PUBLIC_IP" = "None" ]; then
+            echo "Could not retrieve EC2 public IP"
+            exit 1
+          fi
 
-                  echo "public_ip=$PUBLIC_IP" >> "$GITHUB_OUTPUT"
+          echo "public_ip=$PUBLIC_IP" >> "$GITHUB_OUTPUT"
 
-            - name: Install Ansible
-              run: |
-                  sudo apt-get update
-                  sudo apt-get install -y ansible
+      - name: Install Ansible
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y ansible
 
-            - name: Configure SSH
-              env:
-                  SSH_PRIVATE_KEY: ${{ secrets.EC2_SSH_PRIVATE_KEY }}
-                  PUBLIC_IP: ${{ steps.ec2.outputs.public_ip }}
-              run: |
-                  mkdir -p ~/.ssh
+      - name: Configure SSH
+        env:
+          SSH_PRIVATE_KEY: ${{ secrets.EC2_SSH_PRIVATE_KEY }}
+          PUBLIC_IP: ${{ steps.ec2.outputs.public_ip }}
+        run: |
+          mkdir -p ~/.ssh
 
-                  printf '%s\n' "$SSH_PRIVATE_KEY" > ~/.ssh/ec2.pem
+          printf '%s\n' "$SSH_PRIVATE_KEY" > ~/.ssh/ec2.pem
 
-                  chmod 600 ~/.ssh/ec2.pem
+          chmod 600 ~/.ssh/ec2.pem
 
-                  ssh-keyscan -H "$PUBLIC_IP" >> ~/.ssh/known_hosts
-            # ssh in to the server
-            - name: Configure Ansible Inventory
-              env:
-                  PUBLIC_IP: ${{ steps.ec2.outputs.public_ip }}
-                  SSH_USER: ${{ secrets.EC2_USERNAME }}
-              run: |
-                  mkdir -p ./ansible-doc/inventory/server-setup
+          ssh-keyscan -H "$PUBLIC_IP" >> ~/.ssh/known_hosts
+      # ssh in to the server
+      - name: Configure Ansible Inventory
+        env:
+          PUBLIC_IP: ${{ steps.ec2.outputs.public_ip }}
+          SSH_USER: ${{ secrets.EC2_USERNAME }}
+        run: |
+          mkdir -p ./ansible-doc/inventory/server-setup
 
-                  cat > ./ansible-doc/inventory/server-setup/hosts.ini <<EOF
-                  [webservers]
-                  $PUBLIC_IP ansible_user=$SSH_USER ansible_ssh_private_key_file=$HOME/.ssh/ec2.pem
-                  EOF
+          cat > ./ansible-doc/inventory/server-setup/hosts.ini <<EOF
+          [webservers]
+          $PUBLIC_IP ansible_user=$SSH_USER ansible_ssh_private_key_file=$HOME/.ssh/ec2.pem
+          EOF
 
-            - name: Run Ansible Playbook
-              run: |
-                  ansible-playbook \
-                  -i ./ansible-doc/inventory/server-setup/hosts.ini \
-                  ./ansible-doc/remote-server-playbook.yml
+      - name: Run Ansible Playbook
+        run: |
+          ansible-playbook \
+          -i ./ansible-doc/inventory/server-setup/hosts.ini \
+          ./ansible-doc/remote-server-playbook.yml
 
-        needs: [build, run-tests]
+    needs: [build, run-tests]
