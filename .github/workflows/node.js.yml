@@ -35,14 +35,14 @@ jobs:
         with:
           repository: ${{ github.repository_owner }}/my-app-config
           token: ${{ secrets.CONFIG_REPO_TOKEN }}
-          path: apps/my-app
+          path: config-repo
 
       - name: Update Image Tag & Push to Config Repo
-        working-directory: apps/my-app
+        working-directory: config-repo
         run: |
-          sed -i "s|image: ghcr.io/${{ github.repository_owner }}/my-app:.*|image: ghcr.io/${{ github.repository_owner }}/my-app:${{ github.sha }}|" deployment.yaml
+          sed -i "s|image: ghcr.io/${{ github.repository_owner }}/my-app:.*|image: ghcr.io/${{ github.repository_owner }}/my-app:${{ github.sha }}|" apps/my-app/deployment.yaml
           git config user.name "github-actions[bot]"
           git config user.email "github-actions[bot]@://github.com"
-          git add deployment.yaml
+          git add apps/my-app/deployment.yaml
           git commit -m "chore: update my-app image to ${{ github.sha }}" || exit 0
           git push
