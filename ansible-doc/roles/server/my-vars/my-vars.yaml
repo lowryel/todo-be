@@ -1,0 +1,6 @@
+---
+description: This is a sample playbook for deploying a remote server using Ansible.
+
+node-type: server
+
+displacement: true
