@@ -28,7 +28,7 @@ jobs:
         with:
           context: .
           push: true
-          tags: ghcr.io/${{ github.repository_owner }}/my-app:${{ github.sha }}
+          tags: ghcr.io/${{ github.repository_owner }}/taskline-backend:${{ github.sha }}
 
       - name: Checkout Config Repo
         uses: actions/checkout@v4
