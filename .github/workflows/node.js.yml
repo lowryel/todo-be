@@ -40,7 +40,7 @@ jobs:
       - name: Update Image Tag & Push to Config Repo
         working-directory: config-repo
         run: |
-          sed -i "s|image: ghcr.io/${{ github.repository_owner }}/my-app:.*|image: ghcr.io/${{ github.repository_owner }}/taskline-backend:${{ github.sha }}|" apps/my-app/deployment.yaml
+          sed -i "s|image: ghcr.io/${{ github.repository_owner }}/taskline-backend:.*|image: ghcr.io/${{ github.repository_owner }}/taskline-backend:${{ github.sha }}|" apps/my-app/deployment.yaml
           git config user.name "github-actions[bot]"
           git config user.email "github-actions[bot]@://github.com"
           git add apps/my-app/deployment.yaml
