@@ -44,5 +44,5 @@ jobs:
           git config user.name "github-actions[bot]"
           git config user.email "github-actions[bot]@://github.com"
           git add apps/my-app/deployment.yaml
-          git commit -m "chore: update my-app image to ${{ github.sha }}" || exit 0
+          git commit -m "chore: update taskline image to ${{ github.sha }}" || exit 0
           git push
